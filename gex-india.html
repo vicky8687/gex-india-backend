@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>GEX · Nifty & Sensex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    background: #000;
+    color: #fff;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+    min-height: 100vh;
+    font-feature-settings: 'tnum' 1, 'ss01' 1;
+  }
+  ::-webkit-scrollbar { width: 0; height: 0; }
+
+  .top-bar {
+    display: flex; gap: 10px;
+    padding: 14px 14px 12px;
+    background: #000;
+    position: sticky; top: 0; z-index: 30;
+  }
+  .search-input {
+    flex: 1; display: flex; align-items: center; gap: 10px;
+    background: #1c1c1e;
+    border-radius: 12px;
+    padding: 10px 14px;
+    height: 44px;
+  }
+  .search-input svg { width: 18px; height: 18px; fill: #8e8e93; flex-shrink: 0; }
+  .search-input input {
+    background: transparent; border: none; outline: none;
+    color: #fff; font-size: 17px; font-weight: 500;
+    flex: 1; min-width: 0; font-family: inherit;
+  }
+  .search-input input::placeholder { color: #8e8e93; }
+  .clear-btn {
+    background: #48484a; border: none;
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .clear-btn svg { width: 10px; height: 10px; stroke: #000; }
+  .levels-btn {
+    background: transparent; color: #fff;
+    border: 1.5px solid #3a3a3c;
+    border-radius: 11px;
+    padding: 0 18px; height: 44px;
+    font-size: 15px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+  }
+  .levels-btn:active { background: #1c1c1e; }
+
+  .pills-wrap {
+    padding: 2px 14px 12px;
+    background: #000;
+    overflow-x: auto;
+    position: sticky; top: 70px; z-index: 29;
+  }
+  .pills-wrap::-webkit-scrollbar { display: none; }
+  .pills { display: flex; gap: 8px; white-space: nowrap; }
+  .pill {
+    padding: 9px 18px;
+    border-radius: 20px;
+    background: transparent;
+    color: #fff;
+    border: 1.5px solid #3a3a3c;
+    font-size: 15px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+    transition: all 0.15s;
+  }
+  .pill:active { transform: scale(0.97); }
+  .pill.active {
+    border-color: #0a84ff;
+    color: #0a84ff;
+    box-shadow: 0 0 0 1px #0a84ff;
+  }
+
+  .live-strip {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 16px 10px;
+    font-size: 11px; color: #8e8e93; font-weight: 500;
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #30d158;
+    animation: pulse-live 1.8s infinite;
+  }
+  .live-dot.sim { background: #0a84ff; animation: none; }
+  .live-dot.loading { background: #ff9f0a; animation: none; }
+  .live-dot.error { background: #ff453a; animation: none; }
+  @keyframes pulse-live {
+    0%,100% { box-shadow: 0 0 0 0 rgba(48,209,88,0.6); }
+    50% { box-shadow: 0 0 0 6px rgba(48,209,88,0); }
+  }
+  .live-text { color: #fff; font-weight: 600; letter-spacing: 0.02em; }
+  .live-spot { margin-left: auto; color: #fff; font-weight: 600; font-size: 13px; }
+  .live-ts { color: #8e8e93; font-size: 11px; }
+
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 90px;
+  }
+  table.gex {
+    width: 100%;
+    border-collapse: collapse;
+    background: #000;
+  }
+  table.gex thead th {
+    background: #000;
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    text-align: left;
+    padding: 14px 12px 14px 16px;
+  }
+  table.gex thead th.strike-hdr {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.02em;
+    min-width: 52px;
+    padding-left: 16px; padding-right: 10px;
+    position: sticky; left: 0; z-index: 2;
+    background: #000;
+  }
+
+  table.gex tbody td {
+    padding: 0;
+    height: 56px;
+    vertical-align: middle;
+    text-align: left;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+  }
+  table.gex tbody td.strike-cell {
+    padding-left: 16px; padding-right: 10px;
+    background: #000;
+    color: #fff;
+    font-size: 15px; font-weight: 500;
+    position: sticky; left: 0; z-index: 1;
+    min-width: 52px;
+  }
+  table.gex tbody td.strike-cell.current {
+    color: #0a84ff;
+    font-weight: 600;
+    background: #0a0f1e;
+    box-shadow: inset 3px 0 0 #0a84ff;
+  }
+  table.gex tbody td.val {
+    padding: 0 14px;
+    border-right: 2px solid #000;
+    border-bottom: 2px solid #000;
+  }
+
+  .v-empty   { background: #000; color: #444; }
+  .v-pos-lo  { background: #1a6e3a; color: #fff; }
+  .v-pos-md  { background: #1a7e42; color: #fff; }
+  .v-pos-hi  { background: #22c55e; color: #0a2a12; }
+  .v-pos-xhi { background: #eab308; color: #1a1a00; }
+  .v-neg-lo  { background: #7a1e1e; color: #fff; }
+  .v-neg-md  { background: #8e1d1d; color: #fff; }
+  .v-neg-hi  { background: #b91c1c; color: #fff; }
+
+  .details-toggle {
+    position: fixed;
+    bottom: 16px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(28,28,30,0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: #fff;
+    border: 1px solid #3a3a3c;
+    border-radius: 22px;
+    padding: 10px 18px;
+    font-size: 13px; font-weight: 600;
+    font-family: inherit; cursor: pointer;
+    z-index: 40;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .details-toggle:active { transform: translateX(-50%) scale(0.97); }
+  .details-toggle svg { width: 14px; height: 14px; fill: #fff; }
+
+  .sheet-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: #1c1c1e;
+    border-radius: 20px 20px 0 0;
+    z-index: 51;
+    transform: translateY(100%);
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 12px 0 env(safe-area-inset-bottom, 20px);
+  }
+  .sheet.open { transform: translateY(0); }
+  .sheet-handle {
+    width: 38px; height: 5px;
+    background: #48484a;
+    border-radius: 3px;
+    margin: 0 auto 16px;
+  }
+  .sheet h3 {
+    padding: 0 20px 12px;
+    font-size: 20px; font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .sheet-section { padding: 0 16px 16px; }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .stat-card {
+    background: #2c2c2e;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .stat-card-label {
+    font-size: 11px; color: #8e8e93;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    font-weight: 600; margin-bottom: 4px;
+  }
+  .stat-card-value {
+    font-size: 17px; font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .stat-card-sub {
+    font-size: 11px; color: #8e8e93;
+    margin-top: 2px; font-weight: 500;
+  }
+  .sv-pos { color: #30d158; }
+  .sv-neg { color: #ff453a; }
+  .sv-warn { color: #ff9f0a; }
+  .sv-info { color: #0a84ff; }
+
+  .bias-item {
+    background: #2c2c2e;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    border-left: 3px solid #0a84ff;
+  }
+  .bias-item.positive { border-left-color: #30d158; }
+  .bias-item.negative { border-left-color: #ff453a; }
+  .bias-item.warn { border-left-color: #ff9f0a; }
+  .bias-item-icon { font-size: 12px; margin-right: 6px; opacity: 0.7; }
+  .bias-item-text { font-size: 13px; line-height: 1.45; color: #fff; }
+
+  .footer-controls {
+    display: flex; gap: 8px;
+    padding: 0 16px 8px;
+  }
+  .ctrl-btn {
+    flex: 1;
+    background: #2c2c2e; color: #fff;
+    border: none;
+    border-radius: 11px;
+    padding: 11px;
+    font-size: 14px; font-weight: 600;
+    font-family: inherit; cursor: pointer;
+  }
+  .ctrl-btn:active { background: #3a3a3c; }
+  .ctrl-btn.primary { background: #0a84ff; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 60;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #1c1c1e;
+    border-radius: 18px;
+    padding: 20px;
+    width: 100%; max-width: 460px;
+  }
+  .modal h2 { font-size: 19px; font-weight: 700; margin-bottom: 6px; }
+  .modal p { font-size: 13px; color: #8e8e93; line-height: 1.5; margin-bottom: 16px; }
+  .modal label {
+    display: block;
+    font-size: 11px; color: #8e8e93;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    font-weight: 600; margin-bottom: 6px;
+  }
+  .modal input[type="text"] {
+    width: 100%;
+    background: #2c2c2e; border: none; outline: none;
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: #fff; font-size: 14px;
+    font-family: inherit;
+  }
+  .modal-note {
+    background: #2c2c2e;
+    border-left: 3px solid #ff9f0a;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 14px;
+    font-size: 12px; color: #d1d1d6;
+    line-height: 1.5;
+  }
+  .modal-note code {
+    background: #000; padding: 1px 5px;
+    border-radius: 4px; font-size: 11px;
+    color: #0a84ff;
+  }
+  .modal-actions { display: flex; gap: 8px; margin-top: 18px; }
+
+  .err-banner {
+    margin: 0 14px 10px;
+    padding: 10px 14px;
+    background: rgba(127,29,29,0.4);
+    border: 1px solid rgba(185,28,28,0.5);
+    border-radius: 10px;
+    font-size: 12px; color: #fca5a5;
+    display: none;
+  }
+
+  .skel {
+    background: linear-gradient(90deg, #141414, #222, #141414);
+    background-size: 200% 100%;
+    animation: shim 1.4s infinite;
+    border-radius: 8px;
+  }
+  @keyframes shim {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  @media (max-width: 380px) {
+    table.gex tbody td { font-size: 14px; height: 50px; }
+    table.gex tbody td.val { padding: 0 10px; }
+    table.gex tbody td.strike-cell { font-size: 14px; }
+    table.gex thead th { font-size: 12px; padding: 12px 10px 12px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="search-input">
+    <svg viewBox="0 0 24 24"><path d="M10 18a7.95 7.95 0 005.36-2.05l4.14 4.14 1.41-1.41-4.14-4.14A7.98 7.98 0 002 10a8 8 0 008 8zm0-14a6 6 0 110 12 6 6 0 010-12z"/></svg>
+    <input type="text" id="searchInput" placeholder="Search" autocomplete="off">
+    <button class="clear-btn" id="clearBtn" style="display:none" aria-label="Clear">
+      <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+    </button>
+  </div>
+  <button class="levels-btn" id="levelsBtn">Levels</button>
+</div>
+
+<div class="pills-wrap">
+  <div class="pills" id="pills"></div>
+</div>
+
+<div class="live-strip">
+  <span id="liveDot" class="live-dot"></span>
+  <span class="live-text" id="liveLabel">LIVE</span>
+  <span class="live-spot" id="liveSpot">—</span>
+  <span class="live-ts" id="liveTs">—</span>
+</div>
+
+<div class="err-banner" id="errBanner"></div>
+
+<div class="table-wrap">
+  <table class="gex" id="gexTable"></table>
+</div>
+
+<button class="details-toggle" id="detailsToggle">
+  <svg viewBox="0 0 20 20"><path d="M10 2a8 8 0 100 16 8 8 0 000-16zm1 12H9v-2h2v2zm0-4H9V6h2v4z"/></svg>
+  Edge · Signals · Stats
+</button>
+
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <h3>Scalper Edge</h3>
+  <div class="sheet-section" id="sheetStats"></div>
+  <h3 style="padding-top: 4px;">Trade Bias</h3>
+  <div class="sheet-section" id="sheetBias"></div>
+  <div class="footer-controls">
+    <button class="ctrl-btn" id="refreshBtn">↻ Refresh now</button>
+    <button class="ctrl-btn" id="settingsBtn">⚙ Connect live</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <h2>Connect live Angel data</h2>
+    <p>Paste your deployed Render.com backend URL. Follow the README to set up your Angel SmartAPI credentials (one-time).</p>
+    <label for="apiUrl">Backend URL</label>
+    <input type="text" id="apiUrl" placeholder="https://gex-india-backend.onrender.com">
+    <div class="modal-note">
+      Backend runs FastAPI + Angel SmartAPI. Endpoint: <code>{url}/api/gex?symbol=NIFTY</code><br>
+      First request may take 30s to wake up free-tier server.
+    </div>
+    <div class="modal-actions">
+      <button class="ctrl-btn" id="settingsCancel">Cancel</button>
+      <button class="ctrl-btn primary" id="settingsSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CONFIG = {
+  symbols: [
+    { id: 'NIFTY',     label: 'NIFTY',     source: 'NSE', baseSpot: 23904, strikeStep: 50,  lotSize: 75 },
+    { id: 'BANKNIFTY', label: 'BANKNIFTY', source: 'NSE', baseSpot: 54200, strikeStep: 100, lotSize: 30 },
+    { id: 'FINNIFTY',  label: 'FINNIFTY',  source: 'NSE', baseSpot: 25700, strikeStep: 50,  lotSize: 65 },
+    { id: 'SENSEX',    label: 'SENSEX',    source: 'BSE', baseSpot: 78600, strikeStep: 100, lotSize: 20 },
+  ],
+  refreshMs: 60000,
+  storageKey: 'gex-india-v2',
+};
+
+let state = {
+  symbol: 'NIFTY',
+  data: null,
+  isLoading: false,
+  error: null,
+  lastUpdated: null,
+  apiUrl: '',
+  mode: 'SIM',
+  simState: {},
+};
+
+function normPdf(x) { return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI); }
+function bsGamma(S, K, T, sigma, r = 0.0675) {
+  if (T <= 0 || sigma <= 0) return 0;
+  const sqrtT = Math.sqrt(T);
+  const d1 = (Math.log(S/K) + (r + 0.5*sigma*sigma)*T) / (sigma*sqrtT);
+  return normPdf(d1) / (S * sigma * sqrtT);
+}
+
+function nextThursday(weeksAhead = 0) {
+  const d = new Date();
+  let add = (4 - d.getDay() + 7) % 7;
+  if (add === 0) add = 7;
+  d.setDate(d.getDate() + add + weeksAhead * 7);
+  return d;
+}
+
+function fmtExpiryIso(d) {
+  const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${String(d.getDate()).padStart(2,'0')}-${m[d.getMonth()]}-${d.getFullYear()}`;
+}
+
+function initSim(cfg) {
+  if (state.simState[cfg.id]) return state.simState[cfg.id];
+  const spot = cfg.baseSpot;
+  const step = cfg.strikeStep;
+  const base = Math.round(spot / step) * step;
+  const strikes = [];
+  for (let i = -15; i <= 15; i++) strikes.push(base + i * step);
+
+  const callOI = {}, putOI = {};
+  for (const s of strikes) {
+    const dist = (s - spot) / spot;
+    const atmFactor = Math.exp(-Math.pow(dist * 18, 2));
+    const roundBonus = (s % (step * 10) === 0) ? 2.2 : (s % (step * 5) === 0) ? 1.4 : 1;
+    const psychLevel = (s % (step * 20) === 0) ? 1.8 : 1;
+    const callBase = s >= spot ? 150 + Math.random() * 220 : 50 + Math.random() * 80;
+    const putBase  = s <= spot ? 150 + Math.random() * 220 : 50 + Math.random() * 80;
+    callOI[s] = Math.round(callBase * atmFactor * 3 * roundBonus * psychLevel * 1000);
+    putOI[s] = Math.round(putBase * atmFactor * 3 * roundBonus * psychLevel * 1000);
+  }
+
+  state.simState[cfg.id] = {
+    spot, spotStart: spot, strikes, callOI, putOI,
+    expiries: [0, 1, 2, 5].map(w => fmtExpiryIso(nextThursday(w))),
+  };
+  return state.simState[cfg.id];
+}
+
+function evolveSim(sim, cfg) {
+  const vol = cfg.id === 'BANKNIFTY' ? 35 : cfg.id === 'SENSEX' ? 50 : 12;
+  const drift = (sim.spotStart - sim.spot) * 0.015;
+  sim.spot = Math.round(sim.spot + (Math.random() - 0.5) * vol + drift);
+  for (const s of sim.strikes) {
+    sim.callOI[s] = Math.max(500, Math.round(sim.callOI[s] * (1 + (Math.random() - 0.5) * 0.02)));
+    sim.putOI[s]  = Math.max(500, Math.round(sim.putOI[s]  * (1 + (Math.random() - 0.5) * 0.02)));
+  }
+}
+
+function msToYears(expStr) {
+  const m = { Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11 };
+  const [d, mo, y] = expStr.split('-');
+  const exp = new Date(+y, m[mo], +d, 15, 30);
+  return Math.max((exp - Date.now()) / (365 * 24 * 3600 * 1000), 0.0005);
+}
+
+function computeGEX(symbolId) {
+  const cfg = CONFIG.symbols.find(s => s.id === symbolId);
+  const sim = initSim(cfg);
+  evolveSim(sim, cfg);
+
+  const spot = sim.spot;
+  const byExpiry = {};
+  const baseIV = cfg.id === 'BANKNIFTY' ? 0.16 : cfg.id === 'SENSEX' ? 0.15 : 0.135;
+
+  for (let i = 0; i < sim.expiries.length; i++) {
+    const exp = sim.expiries[i];
+    const T = msToYears(exp);
+    const ivAdj = baseIV + i * 0.004;
+    byExpiry[exp] = {};
+    for (const K of sim.strikes) {
+      const moneyness = Math.abs(K - spot) / spot;
+      const skew = moneyness * 0.8;
+      const cIV = ivAdj + skew * (K > spot ? 0.25 : 0.45);
+      const pIV = ivAdj + skew * (K < spot ? 0.45 : 0.25);
+      const cG = bsGamma(spot, K, T, cIV);
+      const pG = bsGamma(spot, K, T, pIV);
+      const gex = (sim.callOI[K] * cG - sim.putOI[K] * pG) * cfg.lotSize * spot / 1e7;
+      byExpiry[exp][K] = {
+        gex: +gex.toFixed(3),
+        callOI: sim.callOI[K],
+        putOI: sim.putOI[K],
+        callIV: +(cIV * 100).toFixed(1),
+        putIV: +(pIV * 100).toFixed(1),
+      };
+    }
+  }
+
+  const totByStrike = {};
+  for (const K of sim.strikes) {
+    totByStrike[K] = 0;
+    for (const e of sim.expiries) totByStrike[K] += byExpiry[e][K].gex;
+  }
+  let netGex = 0;
+  for (const e of sim.expiries.slice(0, 3))
+    for (const K of sim.strikes) netGex += byExpiry[e][K].gex;
+
+  const gammaFlip = findFlip(sim.strikes, totByStrike, spot);
+
+  let callWall = {strike:0,oi:0}, putWall = {strike:0,oi:0};
+  for (const s of sim.strikes) {
+    if (sim.callOI[s] > callWall.oi) callWall = { strike: s, oi: sim.callOI[s] };
+    if (sim.putOI[s] > putWall.oi)  putWall  = { strike: s, oi: sim.putOI[s]  };
+  }
+
+  let minPain = Infinity, maxPain = spot;
+  for (const e of sim.strikes) {
+    let pain = 0;
+    for (const s of sim.strikes) {
+      if (s < e) pain += (e - s) * sim.callOI[s];
+      if (s > e) pain += (s - e) * sim.putOI[s];
+    }
+    if (pain < minPain) { minPain = pain; maxPain = e; }
+  }
+
+  let tC = 0, tP = 0;
+  for (const s of sim.strikes) { tC += sim.callOI[s]; tP += sim.putOI[s]; }
+  const pcr = +(tP / tC).toFixed(2);
+
+  const atm = sim.strikes.reduce((n,s) => Math.abs(s-spot)<Math.abs(n-spot)?s:n, sim.strikes[0]);
+  const otm = sim.strikes.reduce((n,s) => Math.abs(s-spot*0.95)<Math.abs(n-spot*0.95)?s:n, sim.strikes[0]);
+  const ne = sim.expiries[0];
+  const ivSkew = +(byExpiry[ne][otm].putIV - (byExpiry[ne][atm].callIV + byExpiry[ne][atm].putIV)/2).toFixed(1);
+
+  let maxPos={strike:spot,val:-Infinity}, maxNeg={strike:spot,val:Infinity};
+  for (const s of sim.strikes) {
+    if (totByStrike[s] > maxPos.val) maxPos = { strike:s, val: totByStrike[s] };
+    if (totByStrike[s] < maxNeg.val) maxNeg = { strike:s, val: totByStrike[s] };
+  }
+
+  const regime = netGex >= 0 ? 'POSITIVE' : 'NEGATIVE';
+
+  return {
+    symbol: cfg.id, spot, lotSize: cfg.lotSize,
+    timestamp: new Date().toISOString(),
+    expiries: sim.expiries, strikes: sim.strikes, byExpiry, totalByStrike: totByStrike,
+    netGex: +netGex.toFixed(1), gammaFlip, callWall, putWall, maxPain, pcr, ivSkew,
+    regime, maxPosStrike: maxPos.strike, maxNegStrike: maxNeg.strike,
+    bias: buildBias({ netGex, spot, gammaFlip, callWall, putWall, pcr, regime }),
+  };
+}
+
+function findFlip(strikes, gex, spot) {
+  const sorted = [...strikes].sort((a,b)=>a-b);
+  for (let i = 1; i < sorted.length; i++) {
+    const p = gex[sorted[i-1]], c = gex[sorted[i]];
+    if ((p <= 0 && c > 0) || (p >= 0 && c < 0)) {
+      const r = c - p;
+      if (r === 0) return sorted[i];
+      return Math.round(sorted[i-1] + (sorted[i]-sorted[i-1]) * ((0-p)/r));
+    }
+  }
+  return sorted.reduce((n,s)=>Math.abs(s-spot)<Math.abs(n-spot)?s:n, sorted[0]);
+}
+
+function buildBias({netGex, spot, gammaFlip, callWall, putWall, pcr, regime}) {
+  const b = [];
+  b.push(regime === 'POSITIVE'
+    ? { type:'◈', text:'Suppressive vol regime — expect mean reversion & range-bound action', strength:'info' }
+    : { type:'◈', text:'Explosive vol regime — momentum trades favored, trending moves likely', strength:'warn' });
+  b.push(spot > gammaFlip
+    ? { type:'⇌', text:`Above gamma flip (${gammaFlip.toLocaleString('en-IN')}) — dealers long γ, dampening moves`, strength:'positive' }
+    : { type:'⇌', text:`Below gamma flip (${gammaFlip.toLocaleString('en-IN')}) — dealers short γ, amplifying moves`, strength:'negative' });
+  if (callWall.strike) b.push({ type:'▲', text:`Call wall at ${callWall.strike.toLocaleString('en-IN')} — overhead resistance`, strength:'info' });
+  if (putWall.strike)  b.push({ type:'▼', text:`Put wall at ${putWall.strike.toLocaleString('en-IN')} — underlying support`, strength:'info' });
+  if (pcr > 1.3) b.push({ type:'%', text:`PCR ${pcr} — potentially oversold / bullish reversal setup`, strength:'positive' });
+  else if (pcr < 0.7) b.push({ type:'%', text:`PCR ${pcr} — potentially overbought / bearish reversal setup`, strength:'negative' });
+  return b;
+}
+
+async function fetchData() {
+  state.isLoading = true;
+  state.error = null;
+  renderStatus();
+
+  // If user has configured a backend URL, try live data
+  if (state.apiUrl) {
+    try {
+      const backend = state.apiUrl.replace(/\/$/, '');
+      const res = await fetch(`${backend}/api/gex?symbol=${state.symbol}`, {
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) throw new Error(`Backend HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      if (!data.spot || !data.byExpiry) throw new Error('Invalid response format');
+      
+      state.data = data;
+      state.mode = 'LIVE';
+      state.error = null;
+      state.lastUpdated = new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12: false });
+      state.isLoading = false;
+      renderAll();
+      return;
+    } catch (err) {
+      console.warn('Live fetch failed, using simulation:', err.message);
+      state.error = `Backend unreachable (${err.message}). Showing realistic simulation.`;
+    }
+  }
+
+  // Fallback: realistic simulation based on recent NIFTY/SENSEX levels
+  try {
+    await new Promise(r => setTimeout(r, 200));
+    state.data = computeGEX(state.symbol);
+    state.mode = 'SIM';
+    state.lastUpdated = new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12: false });
+  } catch (simErr) {
+    console.error('Simulation failed:', simErr);
+    state.error = 'Failed to generate data';
+  } finally {
+    state.isLoading = false;
+    renderAll();
+  }
+}
+
+function fmtGexCell(v) {
+  if (!v || v === 0) return '—';
+  const sign = v >= 0 ? '+' : '−';
+  const abs = Math.abs(v);
+  if (abs >= 100) return `${sign}₹${abs.toFixed(0)}Cr`;
+  if (abs >= 10)  return `${sign}₹${abs.toFixed(1)}Cr`;
+  if (abs >= 1)   return `${sign}₹${abs.toFixed(1)}Cr`;
+  if (abs >= 0.1) return `${sign}₹${(abs*100).toFixed(0)}L`;
+  return `${sign}₹${(abs*100).toFixed(1)}L`;
+}
+
+function fmtGexFull(v) {
+  if (v == null) return '—';
+  const sign = v >= 0 ? '+' : '−';
+  return `${sign}₹${Math.abs(v).toFixed(1)}Cr`;
+}
+
+function fmtNum(n) {
+  if (n == null) return '—';
+  return Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+}
+
+function fmtExpiryShort(s) {
+  const [d, m] = s.split('-');
+  return `${d} ${m}`;
+}
+
+function cellClassFor(gex, ranks) {
+  if (!gex || gex === 0) return 'v-empty';
+  if (gex > 0) {
+    if (gex === ranks.topPos1 && gex >= ranks.xhiThreshold) return 'v-pos-xhi';
+    if (gex >= ranks.hiPosThreshold) return 'v-pos-hi';
+    if (gex >= ranks.mdPosThreshold) return 'v-pos-md';
+    return 'v-pos-lo';
+  } else {
+    if (gex <= ranks.hiNegThreshold) return 'v-neg-hi';
+    if (gex <= ranks.mdNegThreshold) return 'v-neg-md';
+    return 'v-neg-lo';
+  }
+}
+
+function computeRanks(data) {
+  const positives = [], negatives = [];
+  for (const e of data.expiries) {
+    for (const s of data.strikes) {
+      const g = data.byExpiry[e][s].gex;
+      if (g > 0) positives.push(g);
+      else if (g < 0) negatives.push(g);
+    }
+  }
+  positives.sort((a,b)=>b-a);
+  negatives.sort((a,b)=>a-b);
+  const pct = (arr, p) => arr[Math.floor(arr.length * p)] || 0;
+  return {
+    topPos1: positives[0] || 0,
+    xhiThreshold: pct(positives, 0.02),
+    hiPosThreshold: pct(positives, 0.12),
+    mdPosThreshold: pct(positives, 0.30),
+    hiNegThreshold: pct(negatives, 0.08),
+    mdNegThreshold: pct(negatives, 0.25),
+  };
+}
+
+function renderPills() {
+  document.getElementById('pills').innerHTML = CONFIG.symbols.map(s => `
+    <button class="pill ${s.id === state.symbol ? 'active' : ''}" data-sym="${s.id}">${s.label}</button>
+  `).join('');
+  document.querySelectorAll('.pill').forEach(p => {
+    p.addEventListener('click', () => {
+      state.symbol = p.dataset.sym;
+      state.data = null;
+      document.getElementById('searchInput').value = state.symbol;
+      renderPills();
+      renderAll();
+      fetchData();
+    });
+  });
+}
+
+function renderStatus() {
+  const d = state.data;
+  const dot = document.getElementById('liveDot');
+  const isLive = state.mode === 'LIVE' && !state.error;
+  const isSim = !state.apiUrl && !state.error;
+  
+  dot.className = 'live-dot' + (state.isLoading ? ' loading' : isSim ? ' sim' : !isLive ? ' error' : '');
+  document.getElementById('liveLabel').textContent = 
+    state.isLoading ? 'FETCHING' : 
+    isLive ? 'LIVE' : 
+    isSim ? 'DEMO' : 'OFFLINE';
+  document.getElementById('liveSpot').textContent = d ? fmtNum(d.spot) : '—';
+  document.getElementById('liveTs').textContent = state.lastUpdated || '—';
+
+  const eb = document.getElementById('errBanner');
+  // Only show banner if backend was configured but failed
+  if (state.error && state.apiUrl) {
+    eb.style.display = 'block';
+    eb.innerHTML = `<strong>⚠ Backend error:</strong> ${state.error} <button onclick="document.getElementById('settingsBtn').click()" style="margin-left:8px;background:rgba(255,255,255,0.1);border:none;color:#fff;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit">Fix</button>`;
+  } else if (!state.apiUrl && d && !localStorage.getItem('gex-demo-seen')) {
+    // First-time user: show helpful onboarding banner
+    eb.style.display = 'block';
+    eb.style.background = 'rgba(10, 132, 255, 0.15)';
+    eb.style.borderColor = 'rgba(10, 132, 255, 0.4)';
+    eb.style.color = '#60a5fa';
+    eb.innerHTML = `<strong>📊 Demo mode</strong> — Connect live NSE data in <button onclick="document.getElementById('settingsBtn').click()" style="background:rgba(10,132,255,0.3);border:none;color:#fff;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit;font-weight:600">Settings</button> <button onclick="localStorage.setItem('gex-demo-seen','1');this.parentElement.style.display='none'" style="background:transparent;border:none;color:#60a5fa;padding:4px;margin-left:4px;cursor:pointer;font-family:inherit;font-size:14px">✕</button>`;
+  } else {
+    eb.style.display = 'none';
+  }
+}
+
+function renderTable() {
+  const tbl = document.getElementById('gexTable');
+  const d = state.data;
+  if (!d) {
+    tbl.innerHTML = '<tbody><tr><td><div class="skel" style="height:500px; margin:14px"></div></td></tr></tbody>';
+    return;
+  }
+
+  const ranks = computeRanks(d);
+  const band = d.spot * 0.04;
+  const strikes = d.strikes.filter(s => Math.abs(s - d.spot) <= band).sort((a,b) => b - a);
+
+  let h = '<thead><tr><th class="strike-hdr">GEX</th>';
+  for (const e of d.expiries) h += `<th>${fmtExpiryShort(e)}</th>`;
+  h += '</tr></thead><tbody>';
+
+  for (const strike of strikes) {
+    const isCurrent = Math.abs(strike - d.spot) < (d.spot * 0.0015 + 25);
+    h += '<tr>';
+    h += `<td class="strike-cell ${isCurrent ? 'current' : ''}">${strike.toLocaleString('en-IN')}</td>`;
+    for (const e of d.expiries) {
+      const gex = d.byExpiry[e][strike].gex;
+      const cls = cellClassFor(gex, ranks);
+      h += `<td class="val ${cls}" title="${strike} × ${e}: ${fmtGexFull(gex)}">${fmtGexCell(gex)}</td>`;
+    }
+    h += '</tr>';
+  }
+  h += '</tbody>';
+  tbl.innerHTML = h;
+}
+
+function renderSheet() {
+  const d = state.data;
+  if (!d) return;
+
+  const flipDist = d.spot - d.gammaFlip;
+  const callOIL = (d.callWall.oi / 1e5).toFixed(1);
+  const putOIL = (d.putWall.oi / 1e5).toFixed(1);
+
+  document.getElementById('sheetStats').innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-card-label">Spot</div>
+        <div class="stat-card-value ${d.regime === 'POSITIVE' ? 'sv-pos' : 'sv-warn'}">${fmtNum(d.spot)}</div>
+        <div class="stat-card-sub">Regime: ${d.regime}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Net GEX</div>
+        <div class="stat-card-value ${d.netGex >= 0 ? 'sv-pos' : 'sv-neg'}">${fmtGexFull(d.netGex)}</div>
+        <div class="stat-card-sub">${d.netGex >= 0 ? 'Dealers long γ' : 'Dealers short γ'}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Gamma Flip</div>
+        <div class="stat-card-value sv-info">${fmtNum(d.gammaFlip)}</div>
+        <div class="stat-card-sub">${flipDist >= 0 ? '+' : ''}${flipDist} from spot</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Max Pain</div>
+        <div class="stat-card-value sv-warn">${fmtNum(d.maxPain)}</div>
+        <div class="stat-card-sub">${d.maxPain > d.spot ? '+' : ''}${d.maxPain - d.spot} from spot</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Call Wall</div>
+        <div class="stat-card-value sv-neg">${fmtNum(d.callWall.strike)}</div>
+        <div class="stat-card-sub">${callOIL}L OI · resistance</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Put Wall</div>
+        <div class="stat-card-value sv-pos">${fmtNum(d.putWall.strike)}</div>
+        <div class="stat-card-sub">${putOIL}L OI · support</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">PCR</div>
+        <div class="stat-card-value ${d.pcr > 1 ? 'sv-pos' : 'sv-neg'}">${d.pcr}</div>
+        <div class="stat-card-sub">Put/Call ratio</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">IV Skew</div>
+        <div class="stat-card-value ${d.ivSkew > 2 ? 'sv-warn' : ''}">${d.ivSkew}%</div>
+        <div class="stat-card-sub">5% OTM put − ATM</div>
+      </div>
+    </div>
+  `;
+
+  let biasHtml = '';
+  for (const sig of d.bias) {
+    biasHtml += `<div class="bias-item ${sig.strength}"><span class="bias-item-icon">${sig.type}</span><span class="bias-item-text">${sig.text}</span></div>`;
+  }
+  document.getElementById('sheetBias').innerHTML = biasHtml;
+}
+
+function renderAll() {
+  renderStatus();
+  renderTable();
+  renderSheet();
+}
+
+const sheet = document.getElementById('sheet');
+const sheetBack = document.getElementById('sheetBackdrop');
+function openSheet() { sheet.classList.add('open'); sheetBack.classList.add('open'); }
+function closeSheet() { sheet.classList.remove('open'); sheetBack.classList.remove('open'); }
+
+document.getElementById('detailsToggle').addEventListener('click', openSheet);
+sheetBack.addEventListener('click', closeSheet);
+document.getElementById('levelsBtn').addEventListener('click', openSheet);
+
+let touchStartY = 0;
+sheet.addEventListener('touchstart', e => { touchStartY = e.touches[0].clientY; }, { passive: true });
+sheet.addEventListener('touchmove', e => {
+  const dy = e.touches[0].clientY - touchStartY;
+  if (dy > 80 && sheet.scrollTop === 0) closeSheet();
+}, { passive: true });
+
+const searchInput = document.getElementById('searchInput');
+const clearBtn = document.getElementById('clearBtn');
+searchInput.addEventListener('input', () => {
+  clearBtn.style.display = searchInput.value ? 'flex' : 'none';
+  const q = searchInput.value.toUpperCase().trim();
+  const match = CONFIG.symbols.find(s => s.id === q);
+  if (match && match.id !== state.symbol) {
+    state.symbol = match.id;
+    state.data = null;
+    renderPills();
+    renderAll();
+    fetchData();
+  }
+});
+clearBtn.addEventListener('click', () => {
+  searchInput.value = '';
+  clearBtn.style.display = 'none';
+  searchInput.focus();
+});
+
+const settingsModal = document.getElementById('settingsModal');
+document.getElementById('settingsBtn').addEventListener('click', () => {
+  document.getElementById('apiUrl').value = state.apiUrl;
+  settingsModal.classList.add('open');
+});
+document.getElementById('settingsCancel').addEventListener('click', () => settingsModal.classList.remove('open'));
+document.getElementById('settingsSave').addEventListener('click', () => {
+  state.apiUrl = document.getElementById('apiUrl').value.trim();
+  try { localStorage.setItem(CONFIG.storageKey, JSON.stringify({ apiUrl: state.apiUrl })); } catch(e){}
+  settingsModal.classList.remove('open');
+  fetchData();
+});
+settingsModal.addEventListener('click', e => {
+  if (e.target === settingsModal) settingsModal.classList.remove('open');
+});
+document.getElementById('refreshBtn').addEventListener('click', () => fetchData());
+
+try {
+  const saved = JSON.parse(localStorage.getItem(CONFIG.storageKey) || '{}');
+  if (saved.apiUrl) state.apiUrl = saved.apiUrl;
+} catch(e) {}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') fetchData();
+});
+
+searchInput.value = state.symbol;
+renderPills();
+renderAll();
+fetchData();
+setInterval(fetchData, CONFIG.refreshMs);
+</script>
+</body>
+</html>
